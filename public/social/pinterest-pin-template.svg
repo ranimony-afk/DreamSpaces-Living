@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1500" viewBox="0 0 1000 1500">
+  <rect width="1000" height="1500" fill="#f6f0e6"/>
+  <rect x="38" y="38" width="924" height="1424" rx="20" fill="none" stroke="#dcd8ce" stroke-width="2"/>
+  <circle cx="500" cy="112" r="42" fill="#e3b58a"/>
+  <path d="M455 167V130a45 45 0 0 1 90 0v37" fill="none" stroke="#1f4d45" stroke-width="5"/>
+  <path d="M500 157v-31m0 22c-14 0-21-8-21-18 13 0 21 6 21 18Zm0-10c0-14 8-22 21-22 0 13-7 22-21 22Z" fill="#1f4d45"/>
+  <text x="500" y="229" text-anchor="middle" fill="#1f4d45" font-family="Georgia,serif" font-size="34" font-weight="600">DreamSpaces Living</text>
+  <text x="500" y="270" text-anchor="middle" fill="#515c54" font-family="Arial,sans-serif" font-size="14" letter-spacing="5">HOME · GARDEN · LIVING</text>
+  <text x="500" y="373" text-anchor="middle" fill="#754124" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="4">A LITTLE INSPIRATION FOR YOUR HOME</text>
+  <text x="500" y="460" text-anchor="middle" fill="#1d2523" font-family="Georgia,serif" font-size="66">Design your dream.</text>
+  <text x="500" y="535" text-anchor="middle" fill="#754124" font-family="Georgia,serif" font-size="70" font-style="italic">Live beautifully.</text>
+  <rect x="112" y="601" width="776" height="612" rx="16" fill="#e9e3d8"/>
+  <circle cx="500" cy="732" r="79" fill="#e3b58a"/>
+  <path d="M234 1213V864a266 266 0 0 1 532 0v349z" fill="#1f4d45"/>
+  <path d="M294 1213V883a206 206 0 0 1 412 0v330z" fill="#f6f0e6"/>
+  <path d="M500 1130V897" fill="none" stroke="#1f4d45" stroke-width="17" stroke-linecap="round"/>
+  <path d="M499 1030c-91 0-133-52-133-116 82 0 133 37 133 116Zm2-60c0-91 56-145 134-145 0 84-51 145-134 145Z" fill="#1f4d45"/>
+  <text x="500" y="1286" text-anchor="middle" fill="#1f4d45" font-family="Georgia,serif" font-size="30" font-style="italic">A place to feel at home.</text>
+  <path d="M250 1322h500" stroke="#c9835a" stroke-width="2"/>
+  <text x="500" y="1371" text-anchor="middle" fill="#1f4d45" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4">SAVE THIS IDEA · @DREAMSPACESLIVING</text>
+</svg>

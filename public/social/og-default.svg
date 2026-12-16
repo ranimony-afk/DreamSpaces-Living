@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f6f0e6"/>
+  <path d="M735 0h465v630H735z" fill="#e9e3d8"/>
+  <circle cx="1020" cy="156" r="66" fill="#e3b58a"/>
+  <path d="M790 630V335a230 230 0 0 1 460 0v295z" fill="#1f4d45"/>
+  <path d="M844 630V348a176 176 0 0 1 352 0v282z" fill="#f6f0e6"/>
+  <path d="M1019 570V370" fill="none" stroke="#1f4d45" stroke-width="14" stroke-linecap="round"/>
+  <path d="M1018 484c-75 0-111-42-111-97 68 0 111 32 111 97Zm2-50c0-75 46-121 112-121 0 71-42 121-112 121Z" fill="#1f4d45"/>
+  <path d="M95 84V57a28 28 0 0 1 56 0v27" fill="none" stroke="#1f4d45" stroke-width="4"/>
+  <circle cx="123" cy="20" r="7" fill="#c9835a"/>
+  <path d="M123 78V59m0 12c-9 0-14-5-14-12 8 0 14 4 14 12Zm0-6c0-9 5-14 14-14 0 8-5 14-14 14Z" fill="#1f4d45"/>
+  <text x="174" y="56" fill="#1f4d45" font-family="Georgia,serif" font-size="34" font-weight="600">DreamSpaces</text>
+  <text x="177" y="82" fill="#1f4d45" font-family="Arial,sans-serif" font-size="12" letter-spacing="5">L I V I N G</text>
+  <text x="92" y="176" fill="#754124" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="4">HOME · GARDEN · LIVING</text>
+  <text x="88" y="294" fill="#1d2523" font-family="Georgia,serif" font-size="68" font-weight="500">Design your dream.</text>
+  <text x="91" y="378" fill="#754124" font-family="Georgia,serif" font-size="76" font-style="italic">Live beautifully.</text>
+  <path d="M94 421h450" stroke="#c9835a" stroke-width="2"/>
+  <text x="94" y="467" fill="#515c54" font-family="Arial,sans-serif" font-size="21">Thoughtful ideas for the spaces</text>
+  <text x="94" y="500" fill="#515c54" font-family="Arial,sans-serif" font-size="21">that make a life.</text>
+  <text x="94" y="570" fill="#1f4d45" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">DREAMSPACESLIVING.COM</text>
+</svg>

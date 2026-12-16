@@ -44,7 +44,7 @@ function Logo({ reverse = false }) {
           stroke="currentColor"
           strokeWidth="2.2"
         />
-        <circle cx="29" cy="13" r="5" fill="#c9835a" />
+        <circle className="brand-logo-sun" cx="29" cy="13" r="5" />
         <path
           d="M29 47V30m0 10c-8 0-11-4-11-9 7 0 11 3 11 9Zm0-5c0-7 5-11 11-11 0 7-4 11-11 11Z"
           fill="currentColor"
