@@ -12,7 +12,7 @@ import {
   Sprout,
   X,
 } from 'lucide-react';
-import { articles, categories, galleryItems, photos, products, reels } from './data';
+import { articles, categories, galleryItems, photos, products, reels } from './content/index.js';
 
 const socials = ['Instagram', 'Facebook', 'Pinterest'];
 const routeLabels = {
@@ -686,7 +686,7 @@ function Product({ item: p }) {
         <p>{p.note}</p>
         <div className="product-bottom">
           <small>
-            Check latest price
+            {p.price}
             <br />
             on the store page
           </small>
@@ -734,6 +734,63 @@ function Guides({ openArticle }) {
     </main>
   );
 }
+function renderInlineMarkdown(text) {
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={part}>{part.slice(2, -2)}</strong>
+      ) : (
+        part
+      ),
+    );
+}
+function markdownHeadings(source) {
+  return source
+    .split('\n')
+    .filter((line) => line.startsWith('## '))
+    .map((line) => line.slice(3));
+}
+function headingId(title) {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+function MarkdownBody({ source }) {
+  const blocks = source.trim().split(/\n\s*\n/);
+  return blocks.map((block) => {
+    const lines = block.split('\n');
+    const heading = lines[0].match(/^##\s+(.+)$/);
+    if (heading) {
+      const title = heading[1];
+      return (
+        <h2 id={headingId(title)} key={title}>
+          {title}
+        </h2>
+      );
+    }
+    if (lines.every((line) => line.startsWith('- '))) {
+      return (
+        <ul key={block}>
+          {lines.map((line) => (
+            <li key={line}>{renderInlineMarkdown(line.slice(2))}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={block}>
+        {lines.map((line, lineIndex) => (
+          <span key={line}>
+            {renderInlineMarkdown(line)}
+            {lineIndex < lines.length - 1 && <br />}
+          </span>
+        ))}
+      </p>
+    );
+  });
+}
 function ArticleModal({ article, close }) {
   useEffect(() => {
     const f = (e) => e.key === 'Escape' && close();
@@ -775,39 +832,19 @@ function ArticleModal({ article, close }) {
           <p className="article-deck">{article.excerpt}</p>
           <nav className="toc">
             <b>IN THIS GUIDE</b>
-            <a href="#start">A good place to begin</a>
-            <a href="#materials">Make choices that last</a>
-            <a href="#finish">Bring it together</a>
+            {markdownHeadings(article.bodyMarkdown).map((heading) => (
+              <a href={`#${headingId(heading)}`} key={heading}>
+                {heading}
+              </a>
+            ))}
           </nav>
-          <div className="article-content" id="start">
-            <h2>A good place to begin</h2>
-            <p>
-              Every home has its own rhythm. Before choosing a style or finish, notice how you want
-              this space to feel and what you need it to do. A little time spent observing the
-              light, weather and the way you move will make each decision clearer.
-            </p>
-            <p>
-              Start with the parts that matter most: a graceful threshold, a place to sit in shade,
-              or a patch of green that catches morning sun. One thoughtful idea can shape an entire
-              space.
-            </p>
+          <div className="article-content">
+            <MarkdownBody source={article.bodyMarkdown} />
             <div className="pin-image">
               <Image src={article.image} alt={`Save this ${article.category} guide to Pinterest`} />
               <span>PIN THIS IDEA · 2:3 IMAGE</span>
               <PinButton title={article.title} image={article.image} />
             </div>
-            <h2 id="materials">Make choices that last</h2>
-            <p>
-              Let the setting guide your materials. Durable finishes, easy-care planting, natural
-              textures and a repeated shape can make a space feel collected without feeling
-              cluttered.
-            </p>
-            <h2 id="finish">Bring it together</h2>
-            <p>
-              The best finishing touch is often practical: a comfortable seat, soft light, or the
-              plant you love looking after. Make room for daily life and let the details settle over
-              time.
-            </p>
             <div className="author-box">
               <span className="author-avatar">D</span>
               <div>

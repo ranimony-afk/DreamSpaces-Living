@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dreamspacesliving.example/content-seed.schema.json",
+  "title": "DreamSpaces Living content seed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "model_version",
+    "placeholder_notice",
+    "photos",
+    "categories",
+    "products",
+    "gallery_items",
+    "posts",
+    "reels"
+  ],
+  "properties": {
+    "model_version": { "const": 1 },
+    "placeholder_notice": { "type": "string", "minLength": 1 },
+    "photos": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/photoSeed" }
+    },
+    "categories": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/categorySeed" }
+    },
+    "products": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/product" },
+      "allOf": [
+        {
+          "contains": { "properties": { "country": { "const": "IN" } } },
+          "minContains": 6,
+          "maxContains": 6
+        },
+        {
+          "contains": { "properties": { "country": { "const": "INTL" } } },
+          "minContains": 6,
+          "maxContains": 6
+        }
+      ]
+    },
+    "gallery_items": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/galleryItem" }
+    },
+    "posts": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "$ref": "#/$defs/post" },
+      "allOf": [
+        {
+          "contains": {
+            "properties": { "title": { "const": "5 portico styles for every budget" } }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "properties": { "title": { "const": "Pergola 101: wood vs steel vs aluminium" } }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "properties": { "title": { "const": "Blending Indian and modern styles" } }
+          },
+          "minContains": 1
+        }
+      ]
+    },
+    "reels": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/reel" }
+    }
+  },
+  "$defs": {
+    "placeholderImage": {
+      "type": "string",
+      "pattern": "^https://images\\.unsplash\\.com/.+#PLACEHOLDER-SAMPLE-IMAGE$"
+    },
+    "category": { "enum": ["Portico", "Pergola", "Garden", "Interiors"] },
+    "country": { "enum": ["IN", "INTL"] },
+    "photoSeed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "is_placeholder"],
+      "properties": {
+        "url": { "$ref": "#/$defs/placeholderImage" },
+        "is_placeholder": { "const": true }
+      }
+    },
+    "categorySeed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "image", "image_is_placeholder", "path"],
+      "properties": {
+        "name": { "$ref": "#/$defs/category" },
+        "label": { "type": "string", "minLength": 1 },
+        "image": { "$ref": "#/$defs/placeholderImage" },
+        "image_is_placeholder": { "const": true },
+        "path": { "type": "string", "pattern": "^/" }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "slug",
+        "image",
+        "image_is_placeholder",
+        "category",
+        "country",
+        "store",
+        "price",
+        "affiliate_url",
+        "affiliate_url_is_placeholder",
+        "note",
+        "tags",
+        "published",
+        "tracking_ids"
+      ],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "image": { "$ref": "#/$defs/placeholderImage" },
+        "image_is_placeholder": { "const": true },
+        "category": { "$ref": "#/$defs/category" },
+        "country": { "$ref": "#/$defs/country" },
+        "store": { "type": "string", "minLength": 1 },
+        "price": { "const": "check latest price" },
+        "affiliate_url": {
+          "type": "string",
+          "pattern": "^https://example\\.invalid/PLACEHOLDER-AFFILIATE-LINK/[a-z0-9-]+$"
+        },
+        "affiliate_url_is_placeholder": { "const": true },
+        "note": { "type": "string", "minLength": 1 },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "published": { "type": "boolean" },
+        "tracking_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["site", "facebook", "instagram", "pinterest"],
+          "properties": {
+            "site": { "type": "string" },
+            "facebook": { "type": "string" },
+            "instagram": { "type": "string" },
+            "pinterest": { "type": "string" }
+          }
+        }
+      }
+    },
+    "galleryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "image",
+        "image_is_placeholder",
+        "category",
+        "style",
+        "space_type",
+        "caption",
+        "tips",
+        "product_ids"
+      ],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "image": { "$ref": "#/$defs/placeholderImage" },
+        "image_is_placeholder": { "const": true },
+        "category": { "$ref": "#/$defs/category" },
+        "style": {
+          "enum": ["Colonial", "Modern", "Mediterranean", "Tropical", "Indian traditional"]
+        },
+        "space_type": { "type": "string", "minLength": 1 },
+        "caption": { "type": "string", "minLength": 1 },
+        "tips": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "product_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "post": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "slug",
+        "excerpt",
+        "body_markdown",
+        "cover",
+        "cover_is_placeholder",
+        "category",
+        "published_at"
+      ],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "excerpt": { "type": "string", "minLength": 1 },
+        "body_markdown": { "type": "string", "minLength": 1 },
+        "cover": { "$ref": "#/$defs/placeholderImage" },
+        "cover_is_placeholder": { "const": true },
+        "category": { "$ref": "#/$defs/category" },
+        "published_at": { "type": ["string", "null"] }
+      }
+    },
+    "reel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "embed_url",
+        "embed_url_is_placeholder",
+        "thumbnail",
+        "thumbnail_is_placeholder"
+      ],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "embed_url": {
+          "type": "string",
+          "pattern": "^https://www\\.instagram\\.com/reel/PLACEHOLDER-"
+        },
+        "embed_url_is_placeholder": { "const": true },
+        "thumbnail": { "$ref": "#/$defs/placeholderImage" },
+        "thumbnail_is_placeholder": { "const": true }
+      }
+    }
+  }
+}
