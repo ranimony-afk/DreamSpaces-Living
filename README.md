@@ -1,58 +1,66 @@
 # DreamSpaces Living
 
-A responsive, editorial-style starter site for a home, garden and lifestyle inspiration brand. Built with React and Vite. It includes Home, Inspiration, Reels, four category landing pages, Shop Picks, Guides, About, Contact and legal pages.
+Responsive, editorial-style starter website for a home, garden and lifestyle inspiration brand.
 
-## Requirements
+## Stack and routes
 
-- Node.js 20.19+ (or 22.12+) and npm
-- Internet access for package installation and the sample remote Unsplash / Google Fonts assets
+- **Framework:** React 19.3.1 with Vite 8.4.4 (locked in `package-lock.json`); React DOM 19.3.1.
+- **Router:** no router package. `src/site.jsx` handles `location.pathname`, `history.pushState` and `popstate` for client-side navigation. Routes are `/`, `/gallery`, `/reels`, `/shop`, `/guides`, `/about`, `/contact`, `/disclosure`, `/privacy`, `/terms`, and the category paths `/portico`, `/pergola`, `/garden`, `/interiors`. Production hosting must rewrite these paths to `index.html` for direct navigation/refresh.
+- **Code quality:** ESLint 10 with React and Hooks rules is configured in `eslint.config.js`; Prettier 3 is configured in `.prettierrc.json`. `npm run lint` is zero-warning and reports no unused JavaScript imports/variables.
+- **Content source:** `src/data.js` exports `photos`, `categories`, `galleryItems`, `reels`, `products` and `articles`; `src/site.jsx` renders those records into pages and UI.
 
-## Install and run
+### Content flow
+
+- `photos` contains the shared image URL constants. The category records reuse those images and define category names and paths.
+- `galleryItems` powers the inspiration masonry gallery and lightbox; gallery filters use `category`, `style` and `space`.
+- `reels` renders native video when a `video` URL is supplied; otherwise the item is an image placeholder linking to the Instagram profile.
+- `products` feeds the Shop Picks page; the country switcher filters on `country` (`IN` / `INTL`). Affiliate links append source IDs from each record's `trackingId` map.
+- `articles` powers the guide list, category guide teaser and shared guide reader modal.
+
+## Install, run and scripts
+
+**Node.js:** `^20.19.0 || >=22.12.0` (set in `package.json`). npm is included with Node.
 
 ```bash
 npm install
+cp .env.example .env.local  # optional; these values are not consumed by the current demo
 npm run dev
 ```
 
-Vite prints a local URL (normally `http://localhost:5173`). To make a production build and serve it locally:
+Vite prints a local URL (normally `http://localhost:5173`). Available scripts:
 
-```bash
-npm run build
-npm run preview
-```
+| Command                | Purpose                                                     |
+| ---------------------- | ----------------------------------------------------------- |
+| `npm run dev`          | Start Vite development server.                              |
+| `npm run build`        | Create the production build in `dist/`.                     |
+| `npm run preview`      | Serve the built site locally.                               |
+| `npm run lint`         | Run ESLint with zero warnings allowed.                      |
+| `npm run format`       | Format source, config, HTML, JSON and README with Prettier. |
+| `npm run format:check` | Check formatting without writing changes.                   |
 
-The checked-in `package-lock.json` locks dependency versions for reproducible installs. For a clean CI/fresh-clone install, run `npm ci` instead of `npm install`.
+For reproducible fresh installs/CI, use `npm ci` then `npm run build`. The lockfile contains the exact resolved package versions.
 
-## Available npm scripts
+## Environment variables
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite development server on `0.0.0.0`. |
-| `npm run build` | Build the production site into `dist/`. |
-| `npm run preview` | Serve the production build locally on `0.0.0.0`. |
+`.env.example` lists `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_SITE_URL`. These are setup placeholders only; this app does not currently initialize Supabase or read those variables. Do not put service-role/private keys in Vite variables: `VITE_*` values are exposed to browser code.
 
-## Editing the site
+## Image and placeholder audit
 
-- **Gallery ideas and categories:** `src/data.js`, in `galleryItems` and `categories`.
-- **Shop picks:** edit `products` in `src/data.js`. Each record has `title`, `image`, `category`, `country` (`IN` or `INTL`), `store`, `affiliateUrl`, source-specific `trackingId` values (`site`, `facebook`, `instagram`, `pinterest`), `note` and `tags`. The country switcher filters the list. Affiliate links open with `rel="sponsored noopener"` and use UTM source/ID parameters. Replace sample retailer homepages with approved, product-specific affiliate URLs and your real network IDs before launch.
-- **Reels:** edit the `reels` array in `src/data.js`. Set `video` to a hosted MP4/WebM path to show a native player. Blank `video` values display a marked image placeholder linking to Instagram.
-- **Guides:** edit the `articles` array in `src/data.js`. The shared reader template in `src/site.jsx` includes a table of contents, Pinterest save image, share buttons and author box; replace its sample article text when publishing full guides.
-- **Images:** sample remote Unsplash image URLs live in `src/data.js`. Replace them with licensed, optimized WebP assets and review the alt text before launch. The demo images are illustrative, not commissioned DreamSpaces photography.
-- **Social profiles:** update profile URLs in `src/site.jsx`. The Instagram block is an intentional placeholder until a feed is connected.
-- **Visual identity:** colors, typography and responsive styles are in `src/styles.css`; logo and favicon are inline SVG in `src/site.jsx` and `public/favicon.svg`.
-
-## Forms and integrations
-
-Newsletter and contact forms currently show a front-end success state only; they do not store or send submissions. Connect them to a newsletter provider/form service and configure newsletter double opt-in before launch. Analytics is intentionally not active. Add a compliant GA4 implementation only after setting up consent controls appropriate to your audience and jurisdiction. The cookie notice currently stores only a dismissal choice in local storage.
+- **Hot-linked sample images:** all values in `src/data.js` `photos` are `images.unsplash.com` URLs, used throughout category/gallery/product/article/reel sample records. The home page Open Graph image in `index.html` is also an Unsplash URL. These are externally hosted sample assets, not local DreamSpaces photography; replace with licensed, optimized brand images before launch. Google Fonts are loaded remotely from `fonts.googleapis.com` / `fonts.gstatic.com`.
+- **Local artwork:** favicon is `public/favicon.svg`; the logo is inline SVG in `src/site.jsx`.
+- **Sample links:** shop `affiliateUrl` values currently point to general Urban Ladder, Amazon India, West Elm and IKEA homepages, not product-specific links or verified affiliate destinations. `trackingId` values (`dsl-site`, etc.) are examples. Social profile links use the proposed `dreamspacesliving` handle and should be checked against the actual accounts. Reel items without a `video` source link to the Instagram profile as placeholders.
+- **Not connected yet:** newsletter and contact forms only show a client-side confirmation and do not submit/store data; Instagram feed is a placeholder; Supabase variables are unused. Pinterest domain verification/Tag IDs, canonical site URL, sitemap/robots domain and GA4 are placeholders in `index.html`, `public/sitemap.xml`, and `public/robots.txt`.
+- Affiliate disclosure is shown in Shop Picks and linked in the footer; product cards say “Check latest price” rather than displaying claimed live prices.
 
 ## Launch checklist
 
-1. Replace `dreamspacesliving.example` in `index.html`, `public/robots.txt` and `public/sitemap.xml` with the production domain. Update canonical and Organization JSON-LD URLs too.
-2. Add the Pinterest domain verification value in `index.html`, configure your Pinterest Tag ID, and validate Rich Pins / Open Graph metadata.
-3. Connect the newsletter, contact form, social feed and any video integrations.
-4. Replace sample images and retailer destinations, then verify affiliate network requirements, tracking IDs, disclosures, current availability and local legal requirements. Product cards intentionally say “Check latest price”; they do not claim live prices.
-5. Prepare real vertical 1000 × 1500 Pinterest artwork for each article and confirm share previews on supported platforms.
+1. Replace `dreamspacesliving.example` in `index.html`, `public/robots.txt` and `public/sitemap.xml` with the production domain; update canonical URL and Organization JSON-LD.
+2. Add Pinterest domain verification and Tag IDs, then validate Rich Pins / Open Graph share previews.
+3. Connect a newsletter provider with double opt-in, a contact form endpoint, and any social feed/video integrations.
+4. Replace sample images and retailer destinations; configure approved affiliate URLs and tracking IDs; check retailer terms, disclosures and local legal requirements.
+5. Add analytics only with appropriate consent controls. The current cookie notice stores a dismissal choice in local storage; no analytics is active.
+6. Prepare real vertical 1000 × 1500 Pinterest artwork for articles.
 
-## SEO and accessibility
+## Accessibility and SEO
 
-Semantic HTML, responsive/mobile-first layouts, visible keyboard focus, labeled forms, reduced-motion support, lazy-loaded editorial images, alt text, page-specific title/description updates, Open Graph/Twitter metadata, canonical URLs, Organization / ItemList / Article JSON-LD, `robots.txt` and `sitemap.xml` are included. Affiliate disclosure appears on the shop page and is linked in the footer.
+The starter includes responsive layouts, semantic landmarks, visible keyboard focus, labeled forms, reduced-motion support, lazy-loaded editorial images, alt text, page title/description updates, Open Graph/Twitter metadata, canonical URLs, Organization / ItemList / Article JSON-LD, `robots.txt` and `sitemap.xml`.
