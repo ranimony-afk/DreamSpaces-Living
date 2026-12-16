@@ -10,6 +10,8 @@ These scripts create the Phase 3 content schema, access policies, the public `si
 
 The bucket is public-read and limited to 10 MiB per file. Allowed types: JPEG, PNG, WebP, AVIF and GIF. Upload, replace and delete are restricted to authenticated admin users. Supabase owns and enables RLS on `storage.objects`; the migration deliberately does not try to alter or re-grant privileges on that managed table, and only adds bucket-scoped policies.
 
+Before deploying the public forms, run `supabase/migrations/002_form_rate_limits.sql` in a separate SQL Editor query. It creates a service-role-only table and RPC for atomic rate limiting. Do not expose or grant access to that table from the browser. Before enabling `/go/:slug`, also run `supabase/migrations/003_affiliate_click_country.sql`; it allows the click log to store the ISO country code supplied by Vercel.
+
 ## 2. Load Phase 3 content
 
 1. Create another SQL Editor query.
