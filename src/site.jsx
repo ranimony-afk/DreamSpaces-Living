@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
@@ -14,20 +14,16 @@ import {
 } from 'lucide-react';
 import { categories, photos } from './content/index.js';
 import { useContentPage } from './content/useContentPage.js';
+import { PinButton, pinterestImageUrl } from './pinterest.jsx';
+import InstagramFeed from './instagram.jsx';
+import './detail-pages.css';
+import ResponsiveImage from './responsive-image.jsx';
+
+const ContentDetail = lazy(() => import('./content-detail.jsx'));
+const Admin = lazy(() => import('./admin.jsx'));
+const Legal = lazy(() => import('./legal.jsx'));
 
 const socials = ['Instagram', 'Facebook', 'Pinterest'];
-const routeLabels = {
-  '/': 'Home',
-  '/gallery': 'Inspiration',
-  '/reels': 'Reels',
-  '/shop': 'Shop picks',
-  '/guides': 'Guides',
-  '/about': 'Our story',
-  '/contact': 'Contact',
-  '/disclosure': 'Affiliate disclosure',
-  '/privacy': 'Privacy policy',
-  '/terms': 'Terms',
-};
 const SKELETON_KEYS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const COUNTRY_STORAGE_KEY = 'dreamspaces-country';
 function readSavedCountry() {
@@ -46,9 +42,7 @@ function saveCountry(country) {
     // The switch still works for this visit if storage is unavailable.
   }
 }
-const Image = ({ src, alt, eager = false }) => (
-  <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
-);
+const Image = ResponsiveImage;
 function ContentStatus({ message }) {
   return message ? (
     <div className="content-fallback wrap" role="status">
@@ -124,22 +118,50 @@ function SocialIcon({ name }) {
   return I ? <I size={16} /> : <span className="fb-icon">f</span>;
 }
 function shareUrl(source) {
-  const u = new URL(location.href);
-  u.searchParams.set('utm_source', source);
-  return u.toString();
+  const url = new URL(location.href);
+  url.searchParams.set('utm_source', source);
+  return url.toString();
 }
-function PinButton({ title, image }) {
-  const url = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl('pinterest'))}${image ? `&media=${encodeURIComponent(image)}` : ''}&description=${encodeURIComponent(title)}`;
+function contentSlug(item) {
   return (
-    <button
-      className="pin-save"
-      aria-label={`Save ${title} to Pinterest`}
-      title={`Save ${title} to Pinterest`}
-      onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
-    >
-      <Pin size={14} />
-      <span>Save</span>
-    </button>
+    item.slug ||
+    (item.title || 'idea')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  );
+}
+function ShareButtons({ title, image, pinImage }) {
+  return (
+    <div className="share-row">
+      <b>PASS IT ON</b>
+      <button
+        type="button"
+        onClick={() =>
+          window.open(
+            `https://wa.me/?text=${encodeURIComponent(`${title} ${shareUrl('site')}`)}`,
+            '_blank',
+            'noopener,noreferrer',
+          )
+        }
+      >
+        WhatsApp
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          window.open(
+            `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl('facebook'))}`,
+            '_blank',
+            'noopener,noreferrer',
+          )
+        }
+      >
+        Facebook
+      </button>
+      <PinButton title={title} image={image} pinImage={pinImage} />
+    </div>
   );
 }
 function Button({ children, href, onClick, outline = false }) {
@@ -364,6 +386,9 @@ function Home({ go }) {
           <Image
             src={photos.hero}
             alt="Warm, sunlit modern living space with natural textures"
+            width={1920}
+            height={1080}
+            sizes="100vw"
             eager
           />
           <PinButton title="Sunlit home inspiration" image={photos.hero} />
@@ -471,8 +496,8 @@ function Home({ go }) {
               {latest.data.map((x) => (
                 <article className="latest-card" key={x.title}>
                   <div className="latest-image">
-                    <Image src={x.image} alt={x.caption} />
-                    <PinButton title={x.title} image={x.image} />
+                    <Image src={x.image} alt={x.image_alt || x.caption} />
+                    <PinButton title={x.title} image={x.image} pinImage={x.pin_image_url} />
                   </div>
                   <span className="eyebrow">
                     {x.category} · {x.style}
@@ -544,21 +569,7 @@ function Home({ go }) {
               </a>
             ))}
           </div>
-          <div className="instagram-placeholder">
-            <div className="insta-top">
-              <Instagram size={17} />
-              <span>@dreamspacesliving</span>
-              <small>OUR INSTAGRAM, IN A MOMENT</small>
-            </div>
-            <p>
-              Our little corner of the internet is growing.
-              <br />
-              Follow along for new ideas and everyday details.
-            </p>
-            <a href="https://instagram.com/dreamspacesliving" target="_blank" rel="noreferrer">
-              Follow on Instagram <ArrowUpRight size={14} />
-            </a>
-          </div>
+          <InstagramFeed />
         </section>
       </main>
       <Newsletter />
@@ -657,7 +668,7 @@ function Gallery({ openItem }) {
                 onClick={() => openItem(x)}
                 aria-label={`Open ${x.title}`}
               >
-                <Image src={x.image} alt={x.caption} />
+                <Image src={x.image} alt={x.image_alt || x.caption} />
                 <span className="photo-shade" />
                 <span className="photo-caption">
                   <small>
@@ -666,7 +677,7 @@ function Gallery({ openItem }) {
                   <b>{x.title}</b>
                 </span>
               </button>
-              <PinButton title={x.title} image={x.image} />
+              <PinButton title={x.title} image={x.image} pinImage={x.pin_image_url} />
             </article>
           ))}
           {found.length === 0 && (
@@ -683,79 +694,33 @@ function Gallery({ openItem }) {
       <div className="boards wrap">
         <span className="eyebrow">PINTEREST, BUT MAKE IT HOME</span>
         <h2>Follow the threads.</h2>
-        <div>
+        <div className="board-tiles">
           {[
-            'Portico and Entrances',
-            'Pergola and Outdoor Living',
-            'Garden Ideas',
-            'Interior Styling',
-            'Shop the Look',
-          ].map((x) => (
-            <a
-              key={x}
-              href="https://pinterest.com/dreamspacesliving"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Pin size={15} />
-              {x}
-              <ArrowUpRight size={14} />
-            </a>
-          ))}
+            { title: 'Portico and Entrances', category: 'Portico', href: '/portico' },
+            { title: 'Pergola and Outdoor Living', category: 'Pergola', href: '/pergola' },
+            { title: 'Garden Ideas', category: 'Garden', href: '/garden' },
+            { title: 'Interior Styling', category: 'Interiors', href: '/interiors' },
+            { title: 'Shop the Look', category: null, href: '/shop' },
+          ].map((board) => {
+            const boardImage =
+              categories.find((entry) => entry.name === board.category)?.image || photos.detail;
+            return (
+              <article className="board-tile" key={board.title}>
+                <a href={board.href}>
+                  <Image src={boardImage} alt={`${board.title} board inspiration`} />
+                  <span>
+                    <Pin size={14} />
+                    {board.title}
+                    <ArrowUpRight size={14} />
+                  </span>
+                </a>
+                <PinButton title={board.title} image={boardImage} />
+              </article>
+            );
+          })}
         </div>
       </div>
     </main>
-  );
-}
-function GalleryModal({ item, close, go }) {
-  useEffect(() => {
-    const f = (e) => e.key === 'Escape' && close();
-    addEventListener('keydown', f);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      removeEventListener('keydown', f);
-      document.body.style.overflow = '';
-    };
-  }, [close]);
-  return (
-    <div className="modal-backdrop" onClick={close}>
-      <div className="lightbox" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={close} aria-label="Close">
-          <X />
-        </button>
-        <div className="lightbox-image">
-          <Image src={item.image} alt={item.caption} />
-          <PinButton title={item.title} image={item.image} />
-        </div>
-        <div className="lightbox-info">
-          <span className="eyebrow">
-            {item.category} · {item.style} · {item.space}
-          </span>
-          <h2>{item.title}</h2>
-          <p>{item.caption}</p>
-          <div className="tip-box">
-            <Sprout size={17} />
-            <span>
-              <b>A little thought</b>
-              {item.tip}
-            </span>
-          </div>
-          <div className="lightbox-actions">
-            <PinButton title={item.title} image={item.image} />
-            <Button
-              href="/shop"
-              onClick={(e) => {
-                e.preventDefault();
-                close();
-                go('/shop');
-              }}
-            >
-              Shop this look
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 function Shop() {
@@ -805,7 +770,7 @@ function Shop() {
       '@type': 'ListItem',
       position: i + 1,
       name: p.title,
-      url: affiliateHref(p),
+      url: new URL(affiliateHref(p), location.origin).toString(),
       image: p.image,
     })),
   };
@@ -813,7 +778,7 @@ function Shop() {
     <main className="subpage">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
       />
       <div className="page-intro shop-intro wrap">
         <span className="eyebrow">THE THOUGHTFUL EDIT</span>
@@ -876,17 +841,20 @@ function Shop() {
   );
 }
 function affiliateHref(p) {
-  const params = new URLSearchParams(location.search);
-  const source = params.get('src') || params.get('utm_source');
+  const sourceParams = new URLSearchParams(location.search);
+  const source = sourceParams.get('src') || sourceParams.get('utm_source');
   const src = ['facebook', 'instagram', 'pinterest', 'site'].includes(source) ? source : 'site';
-  return `/go/${encodeURIComponent(p.slug)}?src=${src}`;
+  const consented = localStorage.getItem('dsl-cookie-choice') === 'analytics';
+  const params = new URLSearchParams();
+  if (consented) params.set('src', src);
+  return `/go/${encodeURIComponent(p.slug)}${params.size ? `?${params}` : ''}`;
 }
 function Product({ item: p }) {
   const [liked, setLiked] = useState(false);
   return (
     <article className="product-card">
       <div className="product-image">
-        <Image src={p.image} alt={p.title} />
+        <Image src={p.image} alt={p.image_alt || p.title} />
         <PinButton title={p.title} image={p.image} />
         <span className="affiliate-pill">Affiliate link</span>
         <button
@@ -941,8 +909,8 @@ function Guides({ openArticle }) {
           {articles.map((a, i) => (
             <article className="article-row" key={a.title}>
               <div className="article-image">
-                <Image src={a.image} alt={a.title} />
-                <PinButton title={a.title} image={a.image} />
+                <Image src={a.image} alt={a.cover_alt || a.title} />
+                <PinButton title={a.title} image={a.image} pinImage={a.pin_image_url} />
               </div>
               <div className="article-text">
                 <span className="eyebrow">
@@ -969,155 +937,6 @@ function Guides({ openArticle }) {
       />
       <Newsletter />
     </main>
-  );
-}
-function renderInlineMarkdown(text) {
-  return text
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((part) =>
-      part.startsWith('**') && part.endsWith('**') ? (
-        <strong key={part}>{part.slice(2, -2)}</strong>
-      ) : (
-        part
-      ),
-    );
-}
-function markdownHeadings(source) {
-  return source
-    .split('\n')
-    .filter((line) => line.startsWith('## '))
-    .map((line) => line.slice(3));
-}
-function headingId(title) {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-function MarkdownBody({ source }) {
-  const blocks = source.trim().split(/\n\s*\n/);
-  return blocks.map((block) => {
-    const lines = block.split('\n');
-    const heading = lines[0].match(/^##\s+(.+)$/);
-    if (heading) {
-      const title = heading[1];
-      return (
-        <h2 id={headingId(title)} key={title}>
-          {title}
-        </h2>
-      );
-    }
-    if (lines.every((line) => line.startsWith('- '))) {
-      return (
-        <ul key={block}>
-          {lines.map((line) => (
-            <li key={line}>{renderInlineMarkdown(line.slice(2))}</li>
-          ))}
-        </ul>
-      );
-    }
-    return (
-      <p key={block}>
-        {lines.map((line, lineIndex) => (
-          <span key={line}>
-            {renderInlineMarkdown(line)}
-            {lineIndex < lines.length - 1 && <br />}
-          </span>
-        ))}
-      </p>
-    );
-  });
-}
-function ArticleModal({ article, close }) {
-  useEffect(() => {
-    const f = (e) => e.key === 'Escape' && close();
-    addEventListener('keydown', f);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      removeEventListener('keydown', f);
-      document.body.style.overflow = '';
-    };
-  }, [close]);
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: article.title,
-    description: article.excerpt,
-    image: [article.image],
-    author: { '@type': 'Organization', name: 'DreamSpaces Living' },
-    publisher: { '@type': 'Organization', name: 'DreamSpaces Living' },
-  };
-  return (
-    <div className="modal-backdrop" onClick={close}>
-      <article className="article-modal" onClick={(e) => e.stopPropagation()}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-        <button className="modal-close" onClick={close} aria-label="Close">
-          <X />
-        </button>
-        <div className="modal-hero">
-          <Image src={article.image} alt={article.title} />
-          <PinButton title={article.title} image={article.image} />
-        </div>
-        <div className="modal-body">
-          <span className="eyebrow">
-            {article.category} · DREAMSPACES GUIDE · {article.time}
-          </span>
-          <h1>{article.title}</h1>
-          <p className="article-deck">{article.excerpt}</p>
-          <nav className="toc">
-            <b>IN THIS GUIDE</b>
-            {markdownHeadings(article.bodyMarkdown).map((heading) => (
-              <a href={`#${headingId(heading)}`} key={heading}>
-                {heading}
-              </a>
-            ))}
-          </nav>
-          <div className="article-content">
-            <MarkdownBody source={article.bodyMarkdown} />
-            <div className="pin-image">
-              <Image src={article.image} alt={`Save this ${article.category} guide to Pinterest`} />
-              <span>PIN THIS IDEA · 2:3 IMAGE</span>
-              <PinButton title={article.title} image={article.image} />
-            </div>
-            <div className="author-box">
-              <span className="author-avatar">D</span>
-              <div>
-                <b>DreamSpaces Living</b>
-                <small>Home · Garden · Living</small>
-              </div>
-              <Sprout size={19} />
-            </div>
-            <div className="share-row">
-              <b>PASS IT ON</b>
-              <button
-                onClick={() =>
-                  window.open(
-                    `https://wa.me/?text=${encodeURIComponent(article.title + ' ' + shareUrl('site'))}`,
-                    '_blank',
-                  )
-                }
-              >
-                WhatsApp
-              </button>
-              <button
-                onClick={() =>
-                  window.open(
-                    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl('facebook'))}`,
-                    '_blank',
-                  )
-                }
-              >
-                Facebook
-              </button>
-              <PinButton title={article.title} image={article.image} />
-            </div>
-          </div>
-        </div>
-      </article>
-    </div>
   );
 }
 function Reels() {
@@ -1157,7 +976,7 @@ function Reels() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Image src={r.image} alt={r.alt} />
+                  <Image src={r.image} alt={r.thumbnail_alt || r.alt} />
                   <span className="play-button">▶</span>
                   <span className="reel-caption">
                     <small>PLACEHOLDER · REEL 0{i + 1}</small>
@@ -1168,6 +987,7 @@ function Reels() {
                   </span>
                 </a>
               )}
+              <PinButton title={r.title} image={r.image} pinImage={r.pin_image_url} />
             </article>
           ))}
           {reels.length === 0 && (
@@ -1252,8 +1072,8 @@ function CategoryPage({ path, go, openArticle }) {
             {cards.map((x) => (
               <article className="latest-card" key={x.title}>
                 <div className="latest-image">
-                  <Image src={x.image} alt={x.caption} />
-                  <PinButton title={x.title} image={x.image} />
+                  <Image src={x.image} alt={x.image_alt || x.caption} />
+                  <PinButton title={x.title} image={x.image} pinImage={x.pin_image_url} />
                 </div>
                 <span className="eyebrow">
                   {x.style} · {x.space}
@@ -1310,6 +1130,7 @@ function About() {
         </div>
         <div className="about-image">
           <Image src={photos.courtyard} alt="A serene and leafy home courtyard" />
+          <PinButton title="A serene and leafy home courtyard" image={photos.courtyard} />
           <div className="about-stamp">
             A PLACE
             <br />
@@ -1467,52 +1288,50 @@ function Contact() {
     </main>
   );
 }
-function Legal({ path }) {
-  const content = {
-    '/disclosure': [
-      'Affiliate disclosure',
-      'Some links on DreamSpaces Living are affiliate links. If you choose to make a purchase through one of these links, we may earn a small commission at no extra cost to you. Our recommendations are selected for their usefulness, thoughtful design and relevance to the ideas we share. Product availability and prices can change; please check the retailer’s website for current details.',
-    ],
-    '/privacy': [
-      'Privacy policy',
-      'Newsletter signups are stored in Supabase as pending until you confirm through the link we email. You can unsubscribe through the link in any newsletter email; unsubscribing removes your signup record. Contact messages are stored so we can reply and are emailed to our team. We use Resend to deliver these emails and do not sell your personal information. When you follow a product affiliate link, we log the product, source, Vercel country code and referring page for attribution. To limit form abuse, the rate limiter stores a temporary HMAC hash derived from your IP address, not the raw IP; expired counters are cleaned up during later form requests. External social and retailer links are governed by their own privacy policies. Contact us if you have questions about your data.',
-    ],
-    '/terms': [
-      'Terms of use',
-      'Ideas and editorial content are provided for inspiration and general information. Consult qualified local professionals for advice specific to your home, construction, plants or safety. Product details and availability may change; purchases are made directly with retailers under their terms.',
-    ],
+function loadPinterestTag() {
+  const tagId = import.meta.env.VITE_PINTEREST_TAG_ID?.trim();
+  if (!tagId || window.pintrk) return;
+  window.pintrk = function () {
+    window.pintrk.queue.push(Array.prototype.slice.call(arguments));
   };
-  return (
-    <main className="subpage">
-      <div className="legal-page wrap">
-        <span className="eyebrow">THE IMPORTANT DETAILS</span>
-        <h1>{content[path][0]}</h1>
-        <p className="legal-updated">LAST UPDATED · DECEMBER 2026</p>
-        <p>{content[path][1]}</p>
-        <a className="text-link" href="/contact">
-          Questions? Get in touch <ArrowRight size={15} />
-        </a>
-      </div>
-    </main>
-  );
+  window.pintrk.queue = [];
+  window.pintrk.version = '3.0';
+  window.pintrk('load', tagId);
+  window.pintrk('page');
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://s.pinimg.com/ct/core.js';
+  document.head.appendChild(script);
 }
 function CookieNotice() {
   const [show, setShow] = useState(() => !localStorage.getItem('dsl-cookie-choice'));
+  useEffect(() => {
+    const open = () => setShow(true);
+    window.addEventListener('dsl-cookie-settings', open);
+    return () => window.removeEventListener('dsl-cookie-settings', open);
+  }, []);
   if (!show) return null;
-  const dismiss = () => {
-    localStorage.setItem('dsl-cookie-choice', 'essential');
+  const dismiss = (choice = 'essential') => {
+    localStorage.setItem('dsl-cookie-choice', choice);
+    document.cookie = `dsl-cookie-choice=${choice}; Path=/; Max-Age=${choice === 'analytics' ? 31536000 : 0}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
     setShow(false);
+    if (choice === 'analytics') loadPinterestTag();
+    else if (window.pintrk) {
+      document.querySelector('script[src="https://s.pinimg.com/ct/core.js"]')?.remove();
+      delete window.pintrk;
+    }
   };
   return (
     <aside className="cookie-notice" aria-label="Cookie notice">
       <p>
-        This site uses essential browser storage for your preferences. Analytics is off; external
-        social and store links may use their own cookies.
+        Essential storage keeps your preferences. Optional affiliate click analytics and Pinterest
+        measurement stay off unless you choose to enable them.
       </p>
-      <button onClick={dismiss}>
-        Continue with essentials <Check size={14} />
+      <button onClick={() => dismiss('essential')}>
+        Essential only <Check size={14} />
       </button>
-      <a href="/privacy" onClick={dismiss}>
+      <button onClick={() => dismiss('analytics')}>Allow optional measurement</button>
+      <a href="/privacy" onClick={() => dismiss('essential')}>
         Privacy details
       </a>
     </aside>
@@ -1583,6 +1402,13 @@ function Footer({ go }) {
               {n}
             </a>
           ))}
+          <button
+            className="cookie-settings-link"
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('dsl-cookie-settings'))}
+          >
+            Cookie settings
+          </button>
         </div>
         <div className="footer-news">
           <span className="eyebrow light">A NOTE NOW AND THEN</span>
@@ -1614,51 +1440,304 @@ function Footer({ go }) {
     </footer>
   );
 }
+function setMeta(selector, attribute, value) {
+  let element = document.head.querySelector(selector);
+  if (value === null || value === undefined || value === '') {
+    element?.remove();
+    return;
+  }
+  if (!element) {
+    element = document.createElement('meta');
+    const key = selector.match(/^meta\[(name|property)="([^"]+)"\]$/);
+    if (key) element.setAttribute(key[1], key[2]);
+    document.head.appendChild(element);
+  }
+  element.setAttribute(attribute, value);
+}
+function setLink(rel, href) {
+  let element = document.head.querySelector(`link[rel="${rel}"]`);
+  if (!element) {
+    element = document.createElement('link');
+    element.setAttribute('rel', rel);
+    document.head.appendChild(element);
+  }
+  element.setAttribute('href', href);
+}
+function setJsonLd(id, value) {
+  let element = document.getElementById(id);
+  if (!value) {
+    element?.remove();
+    return;
+  }
+  if (!element) {
+    element = document.createElement('script');
+    element.id = id;
+    element.type = 'application/ld+json';
+    document.head.appendChild(element);
+  }
+  element.textContent = JSON.stringify(value);
+}
+function pageCopy(path, item) {
+  if (item) return { title: item.title, description: item.excerpt || item.caption || item.title };
+  const pages = {
+    '/': [
+      'Thoughtful home and garden inspiration',
+      'DreamSpaces Living shares considered ideas for porticos, pergolas, gardens and interiors. Design your dream. Live beautifully.',
+    ],
+    '/gallery': [
+      'Home and garden inspiration',
+      'Explore a visual notebook of thoughtful porticos, pergolas, gardens and interiors.',
+    ],
+    '/shop': [
+      'Thoughtful home and garden shop picks',
+      'Considered products for everyday living. Check the retailer for current price and availability.',
+    ],
+    '/guides': [
+      'Home, garden and design guides',
+      'Practical guides and considered inspiration for a home that feels like yours.',
+    ],
+    '/reels': [
+      'DreamSpaces Living on Instagram',
+      'See little tours, thoughtful details and spaces in good light.',
+    ],
+    '/about': [
+      'Our story',
+      'Thoughtful inspiration for the spaces that make a life. Meet DreamSpaces Living.',
+    ],
+    '/contact': [
+      'Contact DreamSpaces Living',
+      'Have a question or a space to share? Get in touch with DreamSpaces Living.',
+    ],
+    '/disclosure': [
+      'Affiliate disclosure',
+      'Learn how affiliate links support DreamSpaces Living at no extra cost to you.',
+    ],
+    '/privacy': [
+      'Privacy policy',
+      'How DreamSpaces Living handles newsletter, contact and affiliate attribution information.',
+    ],
+    '/terms': [
+      'Terms of use',
+      'Terms for using DreamSpaces Living editorial content and product information.',
+    ],
+  };
+  const category = categories.find((entry) => entry.path === path);
+  if (category)
+    return [
+      `${category.name} ideas`,
+      `Thoughtful ${category.name.toLowerCase()} inspiration, practical ideas and spaces to make your own.`,
+    ];
+  return (
+    pages[path] || [
+      'Home and garden inspiration',
+      'Thoughtful ideas for home, garden and living from DreamSpaces Living.',
+    ]
+  );
+}
+function usePageMetadata(path, pageItem) {
+  useEffect(() => {
+    const isAdmin = path === '/admin';
+    const guideMatch = path.match(/^\/guides\/([^/]+)$/);
+    const galleryMatch = path.match(/^\/gallery\/([^/]+)$/);
+    const expectedSlug = guideMatch?.[1] || galleryMatch?.[1];
+    const detail = expectedSlug && pageItem?.slug === expectedSlug ? pageItem : null;
+    const isArticle = Boolean(guideMatch && detail);
+    const [label, description] = pageCopy(path, detail);
+    const title = isAdmin ? 'Admin | DreamSpaces Living' : `${label} | DreamSpaces Living`;
+    const origin = window.location.origin;
+    const canonicalUrl = new URL(path, origin).toString();
+    const socialImage = detail
+      ? pinterestImageUrl(detail.image, detail.pin_image_url)
+      : photos.hero;
+
+    document.title = title;
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[property="og:type"]', 'content', isArticle ? 'article' : 'website');
+    setMeta('meta[property="og:site_name"]', 'content', 'DreamSpaces Living');
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[property="og:image"]', 'content', socialImage);
+    setMeta(
+      'meta[property="og:image:alt"]',
+      'content',
+      detail?.cover_alt || detail?.image_alt || detail?.title || 'DreamSpaces Living inspiration',
+    );
+    setMeta('meta[property="og:image:width"]', 'content', detail ? '1000' : null);
+    setMeta('meta[property="og:image:height"]', 'content', detail ? '1500' : null);
+    setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('meta[name="twitter:image"]', 'content', socialImage);
+    setMeta(
+      'meta[name="twitter:image:alt"]',
+      'content',
+      detail?.cover_alt || detail?.image_alt || detail?.title || 'DreamSpaces Living inspiration',
+    );
+    setMeta('meta[name="twitter:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:creator"]', 'content', '@dreamspacesliving');
+    setMeta('meta[name="pinterest-rich-pin"]', 'content', 'true');
+    setMeta(
+      'meta[name="p:domain_verify"]',
+      'content',
+      import.meta.env.VITE_PINTEREST_VERIFY?.trim(),
+    );
+    setMeta(
+      'meta[name="pinterest-tag-id"]',
+      'content',
+      import.meta.env.VITE_PINTEREST_TAG_ID?.trim(),
+    );
+    setLink('canonical', canonicalUrl);
+    if (localStorage.getItem('dsl-cookie-choice') === 'analytics') {
+      if (window.pintrk) window.pintrk('page');
+      else loadPinterestTag();
+    }
+
+    if (isArticle) {
+      const publishedAt = detail.published_at || detail.created_at;
+      setMeta('meta[property="article:author"]', 'content', 'DreamSpaces Living');
+      setMeta(
+        'meta[property="article:published_time"]',
+        'content',
+        publishedAt ? new Date(publishedAt).toISOString() : null,
+      );
+      setMeta(
+        'meta[property="article:modified_time"]',
+        'content',
+        detail.updated_at ? new Date(detail.updated_at).toISOString() : null,
+      );
+    } else {
+      setMeta('meta[property="article:author"]', 'content', null);
+      setMeta('meta[property="article:published_time"]', 'content', null);
+      setMeta('meta[property="article:modified_time"]', 'content', null);
+    }
+
+    if (isAdmin) setMeta('meta[name="robots"]', 'content', 'noindex, nofollow, noarchive');
+    else setMeta('meta[name="robots"]', 'content', null);
+
+    setJsonLd('site-organization-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'DreamSpaces Living',
+      url: `${origin}/`,
+      logo: `${origin}/favicon.svg`,
+      description: 'Thoughtful inspiration for home, garden and living.',
+      sameAs: [
+        'https://instagram.com/dreamspacesliving',
+        'https://facebook.com/dreamspacesliving',
+        'https://pinterest.com/dreamspacesliving',
+      ],
+    });
+    setJsonLd(
+      'page-article-jsonld',
+      isArticle
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: detail.title,
+            description: detail.excerpt,
+            image: [socialImage],
+            datePublished: detail.published_at || detail.created_at,
+            dateModified: detail.updated_at || detail.published_at || detail.created_at,
+            author: { '@type': 'Organization', name: 'DreamSpaces Living', url: `${origin}/about` },
+            publisher: {
+              '@type': 'Organization',
+              name: 'DreamSpaces Living',
+              logo: { '@type': 'ImageObject', url: `${origin}/favicon.svg` },
+            },
+            mainEntityOfPage: canonicalUrl,
+          }
+        : null,
+    );
+  }, [path, pageItem]);
+}
+
 export default function App() {
-  const [path, setPath] = useState(location.pathname),
-    [photo, setPhoto] = useState(null),
-    [article, setArticle] = useState(null);
+  const [path, setPath] = useState(location.pathname);
+  const [pageItem, setPageItem] = useState(null);
   const go = (to) => {
     history.pushState({}, '', to);
     setPath(to);
+    setPageItem(null);
     scrollTo(0, 0);
   };
+  const openGuide = (item) => go(`/guides/${encodeURIComponent(contentSlug(item))}`);
+  const openGalleryItem = (item) => go(`/gallery/${encodeURIComponent(contentSlug(item))}`);
+
   useEffect(() => {
-    const pop = () => setPath(location.pathname);
+    const pop = () => {
+      setPath(location.pathname);
+      setPageItem(null);
+    };
     addEventListener('popstate', pop);
     return () => removeEventListener('popstate', pop);
   }, []);
-  useEffect(() => {
-    const name =
-        routeLabels[path] || categories.find((x) => x.path === path)?.name || 'DreamSpaces Living',
-      title = `${name} | DreamSpaces Living`,
-      description = `${name} — thoughtful inspiration for home, garden and living from DreamSpaces Living.`;
-    document.title = title;
-    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
-    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
-    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) canonical.href = location.origin + path;
-  }, [path]);
+
+  usePageMetadata(path, pageItem);
+
+  const guideMatch = path.match(/^\/guides\/([^/]+)$/);
+  const galleryMatch = path.match(/^\/gallery\/([^/]+)$/);
   let content;
   if (path === '/') content = <Home go={go} />;
-  else if (path === '/gallery') content = <Gallery openItem={setPhoto} />;
+  else if (path === '/gallery') content = <Gallery openItem={openGalleryItem} />;
+  else if (galleryMatch)
+    content = (
+      <ContentDetail
+        type="gallery"
+        slug={decodeURIComponent(galleryMatch[1])}
+        onItem={setPageItem}
+        ShareButtons={ShareButtons}
+      />
+    );
   else if (path === '/shop') content = <Shop />;
-  else if (path === '/guides') content = <Guides openArticle={setArticle} />;
+  else if (path === '/guides') content = <Guides openArticle={openGuide} />;
+  else if (guideMatch)
+    content = (
+      <ContentDetail
+        type="posts"
+        slug={decodeURIComponent(guideMatch[1])}
+        onItem={setPageItem}
+        ShareButtons={ShareButtons}
+      />
+    );
   else if (path === '/reels') content = <Reels />;
   else if (path === '/about') content = <About />;
   else if (path === '/contact') content = <Contact />;
   else if (['/disclosure', '/privacy', '/terms'].includes(path)) content = <Legal path={path} />;
   else if (categories.some((x) => x.path === path))
-    content = <CategoryPage path={path} go={go} openArticle={setArticle} />;
+    content = <CategoryPage path={path} go={go} openArticle={openGuide} />;
   else content = <Home go={go} />;
+
+  if (path === '/admin')
+    return (
+      <Suspense
+        fallback={
+          <main className="subpage">
+            <p className="wrap">Loading…</p>
+          </main>
+        }
+      >
+        <Admin />
+      </Suspense>
+    );
   return (
     <>
       <Header path={path} go={go} />
-      {content}
+      <Suspense
+        fallback={
+          <main className="subpage">
+            <p className="wrap">Loading…</p>
+          </main>
+        }
+      >
+        {content}
+      </Suspense>
+      {!guideMatch && !galleryMatch && (
+        <div className="global-share wrap">
+          <ShareButtons title={pageCopy(path, null)[0]} image={photos.hero} />
+        </div>
+      )}
       <Footer go={go} />
-      {photo && <GalleryModal item={photo} close={() => setPhoto(null)} go={go} />}
-      {article && <ArticleModal article={article} close={() => setArticle(null)} />}
       <CookieNotice />
     </>
   );

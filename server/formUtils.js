@@ -75,13 +75,16 @@ export function isUuid(value) {
 }
 
 export function getSiteUrl() {
-  const configured = process.env.SITE_URL;
-  if (!configured) throw new Error('SITE_URL is missing.');
+  const configured =
+    process.env.VITE_SITE_URL ||
+    process.env.SITE_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+  if (!configured) throw new Error('VITE_SITE_URL is missing.');
   const url = new URL(configured);
   if (!['https:', 'http:'].includes(url.protocol))
-    throw new Error('SITE_URL must use HTTP or HTTPS.');
+    throw new Error('VITE_SITE_URL must use HTTP or HTTPS.');
   if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') {
-    throw new Error('SITE_URL must use HTTPS in production.');
+    throw new Error('VITE_SITE_URL must use HTTPS in production.');
   }
   return url.origin;
 }

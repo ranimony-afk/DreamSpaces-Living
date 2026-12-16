@@ -7,6 +7,7 @@ export interface Product {
   title: string;
   slug: string;
   image: string;
+  image_alt?: string;
   image_is_placeholder: true;
   category: ContentCategory;
   country: Country;
@@ -23,7 +24,10 @@ export interface Product {
 
 export interface GalleryItem {
   title: string;
+  slug?: string;
   image: string;
+  image_alt?: string;
+  pin_image_url?: string;
   image_is_placeholder: true;
   category: ContentCategory;
   style: 'Colonial' | 'Modern' | 'Mediterranean' | 'Tropical' | 'Indian traditional';
@@ -39,6 +43,8 @@ export interface Post {
   excerpt: string;
   body_markdown: string;
   cover: string;
+  cover_alt?: string;
+  pin_image_url?: string;
   cover_is_placeholder: true;
   category: ContentCategory;
   /** Null means the seed guide is still a draft. */

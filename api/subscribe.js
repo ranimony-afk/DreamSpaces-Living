@@ -26,13 +26,7 @@ export default async function handler(req, res) {
     const email = validateEmail(body.email);
     if (!email) return sendJson(res, 400, { error: 'Enter a valid email address.' });
 
-    const requiredEnv = [
-      'SUPABASE_URL',
-      'SUPABASE_SERVICE_ROLE_KEY',
-      'RESEND_API_KEY',
-      'RESEND_FROM_EMAIL',
-      'SITE_URL',
-    ];
+    const requiredEnv = ['SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL'];
     if (requiredEnv.some((key) => !process.env[key])) {
       return sendJson(res, 503, {
         error: 'Signups are temporarily unavailable. Please try again later.',
