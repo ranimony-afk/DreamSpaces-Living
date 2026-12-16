@@ -10,7 +10,7 @@ These scripts create the Phase 3 content schema, access policies, the public `si
 
 The bucket is public-read and limited to 10 MiB per file. Allowed types: JPEG, PNG, WebP, AVIF and GIF. Upload, replace and delete are restricted to authenticated admin users. Supabase owns and enables RLS on `storage.objects`; the migration deliberately does not try to alter or re-grant privileges on that managed table, and only adds bucket-scoped policies.
 
-Before deploying the public forms, run `supabase/migrations/002_form_rate_limits.sql` in a separate SQL Editor query. It creates a service-role-only table and RPC for atomic rate limiting. Do not expose or grant access to that table from the browser. Before enabling `/go/:slug`, also run `supabase/migrations/003_affiliate_click_country.sql`; it allows the click log to store the ISO country code supplied by Vercel.
+Before deploying the public forms, run `supabase/migrations/002_form_rate_limits.sql` in a separate SQL Editor query. It creates a service-role-only table and RPC for atomic rate limiting. Do not expose or grant access to that table from the browser. Before enabling `/go/:slug`, also run `supabase/migrations/003_affiliate_click_country.sql`; it allows the click log to store the ISO country code supplied by Vercel. For the `/admin` workspace, run `supabase/migrations/004_admin_workspace.sql`; it adds required image-alt columns and an admin-only, aggregated last-30-days affiliate analytics RPC. Apply migration `004` after `001` has created the content tables and storage bucket. Then apply `supabase/migrations/005_pinterest_pin_images.sql` to add optional dedicated 2:3 Pinterest artwork URLs for guide and gallery records.
 
 ## 2. Load Phase 3 content
 
@@ -32,7 +32,7 @@ values ('PASTE-AUTH-USER-UUID-HERE')
 on conflict (user_id) do nothing;
 ```
 
-The account must sign in with Supabase Auth to receive an authenticated JWT. Its JWT can then create, update and delete content rows and upload/manage objects in `site-images`. Being signed in alone does not grant editorial access; `public.admin_users` is the allowlist. Add or remove allowlist rows only from the dashboard SQL Editor or another trusted server process.
+The account must sign in with Supabase Auth to receive an authenticated JWT. In **Authentication → URL Configuration**, set the production Site URL and add `https://YOUR-DOMAIN/admin` (plus the local development origin ending in `/admin`) to the Redirect URLs. The `/admin` screen sends an email magic link and rechecks `admin_users` after the callback; non-allowlisted sessions are immediately signed out. An allowlisted JWT can create, update and delete content rows and upload/manage objects in `site-images`. Being signed in alone does not grant editorial access; `public.admin_users` is the allowlist. Add or remove allowlist rows only from the dashboard SQL Editor or another trusted server process.
 
 ## 4. Verify access
 

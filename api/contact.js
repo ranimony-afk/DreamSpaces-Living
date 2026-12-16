@@ -43,7 +43,6 @@ export default async function handler(req, res) {
     }
 
     const requiredEnv = [
-      'SUPABASE_URL',
       'SUPABASE_SERVICE_ROLE_KEY',
       'RESEND_API_KEY',
       'RESEND_FROM_EMAIL',

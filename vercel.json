@@ -1,8 +1,318 @@
 {
   "rewrites": [
     {
+      "source": "/guides/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=posts&slug=:slug"
+    },
+    {
+      "source": "/gallery/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=gallery&slug=:slug"
+    },
+    {
+      "source": "/shop",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2F"
+    },
+    {
+      "source": "/gallery",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fgallery"
+    },
+    {
+      "source": "/guides",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fguides"
+    },
+    {
+      "source": "/reels",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Freels"
+    },
+    {
+      "source": "/portico",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fportico"
+    },
+    {
+      "source": "/pergola",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fpergola"
+    },
+    {
+      "source": "/garden",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fgarden"
+    },
+    {
+      "source": "/interiors",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Finteriors"
+    },
+    {
+      "source": "/about",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fabout"
+    },
+    {
+      "source": "/contact",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fcontact"
+    },
+    {
+      "source": "/disclosure",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fdisclosure"
+    },
+    {
+      "source": "/privacy",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fprivacy"
+    },
+    {
+      "source": "/terms",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(bot|Bot|BOT|crawler|Crawler|spider|Spider|Pinterest|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Slackbot).*"
+        }
+      ],
+      "destination": "/api/seo?type=page&path=%2Fterms"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gallery/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/guides",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reels",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/shop",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/portico",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pergola",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/garden",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/interiors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/disclosure",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
       "source": "/go/:slug",
       "destination": "/api/go?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/robots"
     }
-  ]
+  ],
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://s.pinimg.com https://ct.pinterest.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.cdninstagram.com https://*.fbcdn.net https://i.pinimg.com https://*.pinterest.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://ct.pinterest.com https://api.pinterest.com https://graph.instagram.com; frame-src https://instagram.com https://www.instagram.com https://pinterest.com https://www.pinterest.com; media-src 'self' blob: https://*.cdninstagram.com https://*.fbcdn.net; worker-src 'self' blob:; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }

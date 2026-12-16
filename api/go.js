@@ -3,6 +3,11 @@ import { getVercelIpCountry, methodNotAllowed, sendJson } from '../server/formUt
 
 const SOURCES = new Set(['facebook', 'instagram', 'pinterest', 'site']);
 
+function hasAnalyticsConsent(req) {
+  const cookies = firstValue(req.headers.cookie) || '';
+  return cookies.split(';').some((part) => part.trim() === 'dsl-cookie-choice=analytics');
+}
+
 function firstValue(value) {
   return (Array.isArray(value) ? value[0] : value)?.toString();
 }
@@ -26,7 +31,7 @@ export default async function handler(req, res) {
     const supabase = createAdminClient();
     const { data: product, error: lookupError } = await supabase
       .from('products')
-      .select('id, affiliate_url')
+      .select('id, title, affiliate_url')
       .eq('slug', slug)
       .eq('published', true)
       .maybeSingle();
@@ -43,20 +48,23 @@ export default async function handler(req, res) {
       return sendJson(res, 502, { error: 'This product link is temporarily unavailable.' });
     }
 
-    const requestedSource = firstValue(req.query?.src)?.toLowerCase();
-    const source = SOURCES.has(requestedSource) ? requestedSource : 'site';
-    const referrerHeader = firstValue(req.headers.referer || req.headers.referrer);
-    const referrer = referrerHeader ? referrerHeader.slice(0, 2048) : null;
-    const country = getVercelIpCountry(req);
-    const { error: clickError } = await supabase.from('affiliate_clicks').insert({
-      product_id: product.id,
-      source,
-      country,
-      referrer,
-    });
-    if (clickError) {
-      // A tracking-table issue should not strand a shopper on the redirect endpoint.
-      console.error('Affiliate click logging failed:', clickError.code || 'Supabase error');
+    if (hasAnalyticsConsent(req)) {
+      const requestedSource = firstValue(req.query?.src)?.toLowerCase();
+      const source = SOURCES.has(requestedSource) ? requestedSource : 'site';
+      const referrerHeader = firstValue(req.headers.referer || req.headers.referrer);
+      const referrer = referrerHeader ? referrerHeader.slice(0, 2048) : null;
+      const country = getVercelIpCountry(req);
+      const { error: clickError } = await supabase.from('affiliate_clicks').insert({
+        product_id: product.id,
+        product_title: product.title,
+        source,
+        country,
+        referrer,
+      });
+      if (clickError) {
+        // A tracking-table issue should not strand a shopper on the redirect endpoint.
+        console.error('Affiliate click logging failed:', clickError.code || 'Supabase error');
+      }
     }
 
     res.statusCode = 302;

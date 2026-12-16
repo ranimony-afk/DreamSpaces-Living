@@ -9,7 +9,7 @@ const TABLES = {
 };
 const FALLBACKS = { products, gallery: galleryItems, posts: articles, reels };
 
-function normalizeRow(type, row, index) {
+function normalizeRow(type, row, index = 0) {
   if (type === 'products') {
     return {
       ...row,
@@ -37,8 +37,18 @@ function normalizeRow(type, row, index) {
     ...row,
     image: row.thumbnail,
     video: row.video_url || '',
-    alt: `Placeholder reel thumbnail: ${row.title}`,
+    alt: row.thumbnail_alt || `Reel thumbnail: ${row.title}`,
   };
+}
+
+function slugify(value = '') {
+  return value
+    .toLowerCase()
+    .trim()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 function applyFilters(type, rows, filters) {
@@ -105,5 +115,26 @@ export async function fetchContentPage(type, filters = {}) {
     };
   } catch {
     return fallbackPage(type, options, 'Supabase is unavailable; showing bundled sample content.');
+  }
+}
+
+export async function fetchContentItem(type, slug) {
+  if (!FALLBACKS[type]) throw new Error(`Unknown content type: ${type}`);
+  if (!slug) return null;
+  const fallback = FALLBACKS[type].find((row) => (row.slug || slugify(row.title)) === slug);
+
+  if (!hasSupabaseConfig || !supabase) return fallback ? normalizeRow(type, fallback) : null;
+
+  try {
+    const { data, error } = await supabase
+      .from(TABLES[type])
+      .select('*')
+      .eq('slug', slug)
+      .eq('published', true)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? normalizeRow(type, data) : fallback ? normalizeRow(type, fallback) : null;
+  } catch {
+    return fallback ? normalizeRow(type, fallback) : null;
   }
 }
