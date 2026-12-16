@@ -90,7 +90,7 @@ create table if not exists public.affiliate_clicks (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete restrict,
   source text not null,
-  country text check (country is null or country in ('IN', 'INTL')),
+  country text check (country is null or country = 'INTL' or country ~ '^[A-Z]{2}$'),
   referrer text,
   created_at timestamptz not null default now()
 );

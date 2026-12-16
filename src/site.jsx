@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
@@ -12,7 +12,8 @@ import {
   Sprout,
   X,
 } from 'lucide-react';
-import { articles, categories, galleryItems, photos, products, reels } from './content/index.js';
+import { categories, photos } from './content/index.js';
+import { useContentPage } from './content/useContentPage.js';
 
 const socials = ['Instagram', 'Facebook', 'Pinterest'];
 const routeLabels = {
@@ -27,9 +28,70 @@ const routeLabels = {
   '/privacy': 'Privacy policy',
   '/terms': 'Terms',
 };
+const SKELETON_KEYS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const COUNTRY_STORAGE_KEY = 'dreamspaces-country';
+function readSavedCountry() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = window.localStorage.getItem(COUNTRY_STORAGE_KEY);
+    return saved === 'IN' || saved === 'INTL' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+function saveCountry(country) {
+  try {
+    window.localStorage.setItem(COUNTRY_STORAGE_KEY, country);
+  } catch {
+    // The switch still works for this visit if storage is unavailable.
+  }
+}
 const Image = ({ src, alt, eager = false }) => (
   <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
 );
+function ContentStatus({ message }) {
+  return message ? (
+    <div className="content-fallback wrap" role="status">
+      {message}
+    </div>
+  ) : null;
+}
+function ContentSkeleton({ kind, count = 4 }) {
+  return (
+    <div
+      className={`data-skeleton-grid data-skeleton-${kind}`}
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="Loading content"
+    >
+      {SKELETON_KEYS.slice(0, count).map((key) => (
+        <div className="data-skeleton-card" key={`${kind}-${key}`}>
+          <span />
+          <i />
+          <i />
+        </div>
+      ))}
+    </div>
+  );
+}
+function Pagination({ page, totalCount, pageSize, onChange }) {
+  const totalPages = Math.ceil(totalCount / pageSize);
+  if (totalPages < 2) return null;
+  return (
+    <nav className="content-pagination" aria-label="Content pages">
+      <button type="button" disabled={page === 0} onClick={() => onChange(page - 1)}>
+        Previous
+      </button>
+      <span>
+        Page {page + 1} of {totalPages}
+      </span>
+      <button type="button" disabled={page + 1 >= totalPages} onClick={() => onChange(page + 1)}>
+        Next
+      </button>
+    </nav>
+  );
+}
 function Logo({ reverse = false }) {
   return (
     <a
@@ -104,7 +166,8 @@ function Header({ path, go }) {
   return (
     <>
       <div className="disclosure-bar">
-        A home for thoughtful ideas <span>— Home · Garden · Living</span>
+        Affiliate links may earn us a commission at no extra cost to you.{' '}
+        <a href="/disclosure">Read disclosure</a>
       </div>
       <header className="header">
         <div className="header-inner">
@@ -186,9 +249,63 @@ function CategoryTile({ item, go }) {
   );
 }
 function Newsletter() {
-  const [done, setDone] = useState(false);
+  const confirmation = new URLSearchParams(location.search).get('newsletter');
+  const [status, setStatus] = useState(() =>
+    ['confirmed', 'unsubscribed', 'invalid'].includes(confirmation) ? confirmation : 'idle',
+  );
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState(
+    confirmation === 'invalid' ? 'That link is invalid or has already expired.' : '',
+  );
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!confirmation) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('newsletter');
+    history.replaceState({}, '', url.toString());
+    document.getElementById('newsletter')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [confirmation]);
+
+  async function submitNewsletter(event) {
+    event.preventDefault();
+    setError('');
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const email = String(formData.get('email') || '').trim();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
+    setSending(true);
+    try {
+      const response = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, website: formData.get('website') || '' }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(result.error || 'We could not submit your signup. Please try again.');
+      setMessage(result.message || 'Check your inbox for a confirmation link.');
+      setStatus('pending');
+      form.reset();
+    } catch (submitError) {
+      setError(submitError.message || 'We could not submit your signup. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const confirmationMessage = {
+    confirmed: 'Thank you — your email is confirmed. You are subscribed.',
+    unsubscribed: 'You have been unsubscribed and your address has been removed.',
+    pending: message,
+  }[status];
+
   return (
-    <section className="newsletter">
+    <section className="newsletter" id="newsletter">
       <div className="newsletter-icon">
         <Sprout />
       </div>
@@ -198,34 +315,48 @@ function Newsletter() {
         Fresh ideas for home, garden and the life in between. Only when we have something lovely to
         share.
       </p>
-      {done ? (
-        <div className="success-msg">
-          <Check size={17} /> You’re on the list. Look out for a confirmation email.
+      {confirmationMessage ? (
+        <div className="success-msg" role="status">
+          <Check size={17} /> {confirmationMessage}
         </div>
       ) : (
-        <form
-          className="email-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setDone(true);
-          }}
-        >
+        <form className="email-form" onSubmit={submitNewsletter}>
           <label className="sr-only" htmlFor="news-email">
             Email address
           </label>
-          <input id="news-email" type="email" required placeholder="Your email address" />
-          <button>
-            Join us <ArrowRight size={16} />
+          <input
+            id="news-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            placeholder="Your email address"
+            disabled={sending}
+          />
+          <div className="form-honeypot" aria-hidden="true">
+            <label htmlFor="newsletter-website">Leave this field blank</label>
+            <input id="newsletter-website" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
+          <button type="submit" disabled={sending}>
+            {sending ? 'Sending…' : 'Join us'} <ArrowRight size={16} />
           </button>
         </form>
       )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <small>
-        Double opt-in keeps your inbox yours. This demo does not store or send email addresses.
+        We use your email only for this newsletter. You are not subscribed until you confirm. See
+        our <a href="/privacy">privacy policy</a>; every email includes an unsubscribe link.
       </small>
     </section>
   );
 }
 function Home({ go }) {
+  const latest = useContentPage('gallery', { page: 0, pageSize: 3 });
   return (
     <>
       <main>
@@ -332,24 +463,29 @@ function Home({ go }) {
               </Button>
             }
           />
-          <div className="latest-grid">
-            {galleryItems.slice(0, 3).map((x) => (
-              <article className="latest-card" key={x.title}>
-                <div className="latest-image">
-                  <Image src={x.image} alt={x.caption} />
-                  <PinButton title={x.title} image={x.image} />
-                </div>
-                <span className="eyebrow">
-                  {x.category} · {x.style}
-                </span>
-                <h3>{x.title}</h3>
-                <p>{x.caption}</p>
-                <button className="text-link" onClick={() => go('/gallery')}>
-                  Explore the idea <ArrowRight size={15} />
-                </button>
-              </article>
-            ))}
-          </div>
+          <ContentStatus message={latest.fallbackReason} />
+          {latest.loading ? (
+            <ContentSkeleton kind="latest" count={3} />
+          ) : (
+            <div className="latest-grid">
+              {latest.data.map((x) => (
+                <article className="latest-card" key={x.title}>
+                  <div className="latest-image">
+                    <Image src={x.image} alt={x.caption} />
+                    <PinButton title={x.title} image={x.image} />
+                  </div>
+                  <span className="eyebrow">
+                    {x.category} · {x.style}
+                  </span>
+                  <h3>{x.title}</h3>
+                  <p>{x.caption}</p>
+                  <button className="text-link" onClick={() => go('/gallery')}>
+                    Explore the idea <ArrowRight size={15} />
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
         <section className="shop-feature">
           <div className="shop-feature-copy">
@@ -432,13 +568,17 @@ function Home({ go }) {
 function Gallery({ openItem }) {
   const [cat, setCat] = useState('All'),
     [style, setStyle] = useState('All'),
-    [space, setSpace] = useState('All');
-  const found = galleryItems.filter(
-    (x) =>
-      (cat === 'All' || x.category === cat) &&
-      (style === 'All' || x.style === style) &&
-      (space === 'All' || x.space === space),
-  );
+    [space, setSpace] = useState('All'),
+    [page, setPage] = useState(0);
+  const pageSize = 8;
+  const result = useContentPage('gallery', {
+    page,
+    pageSize,
+    category: cat === 'All' ? '' : cat,
+    style: style === 'All' ? '' : style,
+    space: space === 'All' ? '' : space,
+  });
+  const found = result.data;
   return (
     <main className="subpage">
       <div className="page-intro wrap">
@@ -457,7 +597,14 @@ function Gallery({ openItem }) {
           <label>Explore by</label>
           <div>
             {['All', ...categories.map((c) => c.name)].map((x) => (
-              <button className={cat === x ? 'selected' : ''} key={x} onClick={() => setCat(x)}>
+              <button
+                className={cat === x ? 'selected' : ''}
+                key={x}
+                onClick={() => {
+                  setCat(x);
+                  setPage(0);
+                }}
+              >
                 {x}
               </button>
             ))}
@@ -466,7 +613,13 @@ function Gallery({ openItem }) {
         <div className="select-filters">
           <label>
             Style{' '}
-            <select value={style} onChange={(e) => setStyle(e.target.value)}>
+            <select
+              value={style}
+              onChange={(e) => {
+                setStyle(e.target.value);
+                setPage(0);
+              }}
+            >
               <option>All</option>
               {['Colonial', 'Modern', 'Mediterranean', 'Tropical', 'Indian traditional'].map(
                 (x) => (
@@ -477,7 +630,13 @@ function Gallery({ openItem }) {
           </label>
           <label>
             Space{' '}
-            <select value={space} onChange={(e) => setSpace(e.target.value)}>
+            <select
+              value={space}
+              onChange={(e) => {
+                setSpace(e.target.value);
+                setPage(0);
+              }}
+            >
               <option>All</option>
               {['Entrance', 'Patio', 'Garden', 'Living room', 'Balcony', 'Courtyard'].map((x) => (
                 <option key={x}>{x}</option>
@@ -486,30 +645,41 @@ function Gallery({ openItem }) {
           </label>
         </div>
       </div>
-      <div className="masonry wrap">
-        {found.map((x, i) => (
-          <article className={`photo-card photo-card-${i % 4}`} key={x.title}>
-            <button
-              className="photo-trigger"
-              onClick={() => openItem(x)}
-              aria-label={`Open ${x.title}`}
-            >
-              <Image src={x.image} alt={x.caption} />
-              <span className="photo-shade" />
-              <span className="photo-caption">
-                <small>
-                  {x.category} · {x.style}
-                </small>
-                <b>{x.title}</b>
-              </span>
-            </button>
-            <PinButton title={x.title} image={x.image} />
-          </article>
-        ))}
-        {found.length === 0 && (
-          <p className="empty-state">No ideas in this corner yet. Try another filter.</p>
-        )}
-      </div>
+      <ContentStatus message={result.fallbackReason} />
+      {result.loading ? (
+        <ContentSkeleton kind="gallery" count={pageSize} />
+      ) : (
+        <div className="masonry wrap">
+          {found.map((x, i) => (
+            <article className={`photo-card photo-card-${i % 4}`} key={x.title}>
+              <button
+                className="photo-trigger"
+                onClick={() => openItem(x)}
+                aria-label={`Open ${x.title}`}
+              >
+                <Image src={x.image} alt={x.caption} />
+                <span className="photo-shade" />
+                <span className="photo-caption">
+                  <small>
+                    {x.category} · {x.style}
+                  </small>
+                  <b>{x.title}</b>
+                </span>
+              </button>
+              <PinButton title={x.title} image={x.image} />
+            </article>
+          ))}
+          {found.length === 0 && (
+            <p className="empty-state">No ideas in this corner yet. Try another filter.</p>
+          )}
+        </div>
+      )}
+      <Pagination
+        page={page}
+        totalCount={result.totalCount}
+        pageSize={pageSize}
+        onChange={setPage}
+      />
       <div className="boards wrap">
         <span className="eyebrow">PINTEREST, BUT MAKE IT HOME</span>
         <h2>Follow the threads.</h2>
@@ -589,20 +759,56 @@ function GalleryModal({ item, close, go }) {
   );
 }
 function Shop() {
-  const [country, setCountry] = useState('IN'),
-    goods = products.filter((p) => p.country === country),
-    schema = {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      name: `DreamSpaces Living Shop Picks — ${country}`,
-      itemListElement: goods.map((p, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        name: p.title,
-        url: p.affiliateUrl,
-        image: p.image,
-      })),
+  const [country, setCountry] = useState(() => readSavedCountry() || 'INTL');
+  const [countryReady, setCountryReady] = useState(() => Boolean(readSavedCountry()));
+  const [page, setPage] = useState(0);
+  const manualCountryChoice = useRef(Boolean(readSavedCountry()));
+  const pageSize = 8;
+
+  useEffect(() => {
+    if (readSavedCountry()) return undefined;
+    let active = true;
+    fetch('/api/geo')
+      .then((response) => {
+        if (!response.ok) throw new Error('Could not detect visitor country.');
+        return response.json();
+      })
+      .then((geo) => {
+        if (active && !manualCountryChoice.current && !readSavedCountry()) {
+          setCountry(geo.country === 'IN' ? 'IN' : 'INTL');
+          setCountryReady(true);
+        }
+      })
+      .catch(() => {
+        if (active) setCountryReady(true);
+      });
+    return () => {
+      active = false;
     };
+  }, []);
+
+  function chooseCountry(value) {
+    manualCountryChoice.current = true;
+    setCountry(value);
+    setCountryReady(true);
+    setPage(0);
+    saveCountry(value);
+  }
+
+  const result = useContentPage('products', { page, pageSize, country });
+  const goods = result.data;
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `DreamSpaces Living Shop Picks — ${country}`,
+    itemListElement: goods.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: p.title,
+      url: affiliateHref(p),
+      image: p.image,
+    })),
+  };
   return (
     <main className="subpage">
       <script
@@ -626,11 +832,14 @@ function Shop() {
         <div>
           <span className="eyebrow">SHOP BY YOUR SIDE OF THE WORLD</span>
           <div className="country-switch">
-            <button onClick={() => setCountry('IN')} className={country === 'IN' ? 'active' : ''}>
+            <button
+              onClick={() => chooseCountry('IN')}
+              className={country === 'IN' ? 'active' : ''}
+            >
               India <span>IN</span>
             </button>
             <button
-              onClick={() => setCountry('INTL')}
+              onClick={() => chooseCountry('INTL')}
               className={country === 'INTL' ? 'active' : ''}
             >
               International <span>INTL</span>
@@ -639,11 +848,23 @@ function Shop() {
         </div>
         <p>Thoughtfully gathered. Check latest price on store page.</p>
       </section>
-      <section className="product-grid wrap">
-        {goods.map((p) => (
-          <Product key={p.title} item={p} />
-        ))}
-      </section>
+      <ContentStatus message={result.fallbackReason} />
+      {result.loading || !countryReady ? (
+        <ContentSkeleton kind="products" count={pageSize} />
+      ) : (
+        <section className="product-grid wrap">
+          {goods.map((p) => (
+            <Product key={p.title} item={p} />
+          ))}
+          {goods.length === 0 && <p className="empty-state">No shop picks are available yet.</p>}
+        </section>
+      )}
+      <Pagination
+        page={page}
+        totalCount={result.totalCount}
+        pageSize={pageSize}
+        onChange={setPage}
+      />
       <div className="shop-note wrap">
         <Sprout />
         <p>
@@ -655,12 +876,10 @@ function Shop() {
   );
 }
 function affiliateHref(p) {
-  const req = new URLSearchParams(location.search).get('utm_source'),
-    src = ['facebook', 'instagram', 'pinterest'].includes(req) ? req : 'site',
-    u = new URL(p.affiliateUrl);
-  u.searchParams.set('utm_source', src);
-  u.searchParams.set('utm_id', p.trackingId[src]);
-  return u.toString();
+  const params = new URLSearchParams(location.search);
+  const source = params.get('src') || params.get('utm_source');
+  const src = ['facebook', 'instagram', 'pinterest', 'site'].includes(source) ? source : 'site';
+  return `/go/${encodeURIComponent(p.slug)}?src=${src}`;
 }
 function Product({ item: p }) {
   const [liked, setLiked] = useState(false);
@@ -690,7 +909,7 @@ function Product({ item: p }) {
             <br />
             on the store page
           </small>
-          <a href={affiliateHref(p)} target="_blank" rel="sponsored noopener noreferrer">
+          <a href={affiliateHref(p)} target="_blank" rel="sponsored noopener">
             View product <ArrowUpRight size={14} />
           </a>
         </div>
@@ -699,6 +918,10 @@ function Product({ item: p }) {
   );
 }
 function Guides({ openArticle }) {
+  const [page, setPage] = useState(0);
+  const pageSize = 8;
+  const result = useContentPage('posts', { page, pageSize });
+  const articles = result.data;
   return (
     <main className="subpage">
       <div className="page-intro wrap">
@@ -710,26 +933,40 @@ function Guides({ openArticle }) {
         </h1>
         <p>Practical guides, considered inspiration, and fresh ways to look at home.</p>
       </div>
-      <div className="article-list wrap">
-        {articles.map((a, i) => (
-          <article className="article-row" key={a.title}>
-            <div className="article-image">
-              <Image src={a.image} alt={a.title} />
-              <PinButton title={a.title} image={a.image} />
-            </div>
-            <div className="article-text">
-              <span className="eyebrow">
-                0{i + 1} — {a.category} · {a.time}
-              </span>
-              <h2>{a.title}</h2>
-              <p>{a.excerpt}</p>
-              <button className="text-link" onClick={() => openArticle(a)}>
-                Read the guide <ArrowRight size={15} />
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+      <ContentStatus message={result.fallbackReason} />
+      {result.loading ? (
+        <ContentSkeleton kind="guides" count={3} />
+      ) : (
+        <div className="article-list wrap">
+          {articles.map((a, i) => (
+            <article className="article-row" key={a.title}>
+              <div className="article-image">
+                <Image src={a.image} alt={a.title} />
+                <PinButton title={a.title} image={a.image} />
+              </div>
+              <div className="article-text">
+                <span className="eyebrow">
+                  0{i + 1} — {a.category} · {a.time}
+                </span>
+                <h2>{a.title}</h2>
+                <p>{a.excerpt}</p>
+                <button className="text-link" onClick={() => openArticle(a)}>
+                  Read the guide <ArrowRight size={15} />
+                </button>
+              </div>
+            </article>
+          ))}
+          {articles.length === 0 && (
+            <p className="empty-state">No published guides are available yet.</p>
+          )}
+        </div>
+      )}
+      <Pagination
+        page={page}
+        totalCount={result.totalCount}
+        pageSize={pageSize}
+        onChange={setPage}
+      />
       <Newsletter />
     </main>
   );
@@ -884,6 +1121,10 @@ function ArticleModal({ article, close }) {
   );
 }
 function Reels() {
+  const [page, setPage] = useState(0);
+  const pageSize = 8;
+  const result = useContentPage('reels', { page, pageSize });
+  const reels = result.data;
   return (
     <main className="subpage">
       <div className="page-intro wrap">
@@ -898,34 +1139,48 @@ function Reels() {
           to enable playback.
         </p>
       </div>
-      <div className="reel-grid wrap">
-        {reels.map((r, i) => (
-          <article className="reel-card" key={r.title}>
-            {r.video ? (
-              <video controls playsInline poster={r.image} aria-label={r.title}>
-                <source src={r.video} />
-              </video>
-            ) : (
-              <a
-                className="reel-placeholder"
-                href="https://instagram.com/dreamspacesliving"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Image src={r.image} alt={r.alt} />
-                <span className="play-button">▶</span>
-                <span className="reel-caption">
-                  <small>PLACEHOLDER · REEL 0{i + 1}</small>
-                  <b>{r.title}</b>
-                  <span>
-                    View on Instagram <ArrowUpRight size={13} />
+      <ContentStatus message={result.fallbackReason} />
+      {result.loading ? (
+        <ContentSkeleton kind="reels" count={4} />
+      ) : (
+        <div className="reel-grid wrap">
+          {reels.map((r, i) => (
+            <article className="reel-card" key={r.title}>
+              {r.video ? (
+                <video controls playsInline poster={r.image} aria-label={r.title}>
+                  <source src={r.video} />
+                </video>
+              ) : (
+                <a
+                  className="reel-placeholder"
+                  href="https://instagram.com/dreamspacesliving"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Image src={r.image} alt={r.alt} />
+                  <span className="play-button">▶</span>
+                  <span className="reel-caption">
+                    <small>PLACEHOLDER · REEL 0{i + 1}</small>
+                    <b>{r.title}</b>
+                    <span>
+                      View on Instagram <ArrowUpRight size={13} />
+                    </span>
                   </span>
-                </span>
-              </a>
-            )}
-          </article>
-        ))}
-      </div>
+                </a>
+              )}
+            </article>
+          ))}
+          {reels.length === 0 && (
+            <p className="empty-state">No published reels are available yet.</p>
+          )}
+        </div>
+      )}
+      <Pagination
+        page={page}
+        totalCount={result.totalCount}
+        pageSize={pageSize}
+        onChange={setPage}
+      />
       <div className="reel-follow">
         <Instagram />
         <h2>More little moments, over on Instagram.</h2>
@@ -948,8 +1203,11 @@ function CategoryPage({ path, go, openArticle }) {
       Interiors:
         'Rooms shaped by the things you love. Find thoughtful details, natural materials and easy ways to make a space feel yours.',
     };
-  const cards = galleryItems.filter((x) => x.category === item.name);
-  const post = articles.find((x) => x.category === item.name);
+  const categoryName = item?.name ?? '';
+  const galleryResult = useContentPage('gallery', { page: 0, pageSize: 3, category: categoryName });
+  const postsResult = useContentPage('posts', { page: 0, pageSize: 8, category: categoryName });
+  const cards = galleryResult.data;
+  const post = postsResult.data[0];
   return (
     <main className="subpage">
       <div className="category-hero wrap">
@@ -986,21 +1244,26 @@ function CategoryPage({ path, go, openArticle }) {
       </div>
       <section className="wrap category-content">
         <Heading eyebrow={`A FEW ${item.name.toUpperCase()} IDEAS`} title="Take a closer look." />
-        <div className="latest-grid">
-          {cards.slice(0, 3).map((x) => (
-            <article className="latest-card" key={x.title}>
-              <div className="latest-image">
-                <Image src={x.image} alt={x.caption} />
-                <PinButton title={x.title} image={x.image} />
-              </div>
-              <span className="eyebrow">
-                {x.style} · {x.space}
-              </span>
-              <h3>{x.title}</h3>
-              <p>{x.caption}</p>
-            </article>
-          ))}
-        </div>
+        <ContentStatus message={galleryResult.fallbackReason || postsResult.fallbackReason} />
+        {galleryResult.loading || postsResult.loading ? (
+          <ContentSkeleton kind="latest" count={3} />
+        ) : (
+          <div className="latest-grid">
+            {cards.map((x) => (
+              <article className="latest-card" key={x.title}>
+                <div className="latest-image">
+                  <Image src={x.image} alt={x.caption} />
+                  <PinButton title={x.title} image={x.image} />
+                </div>
+                <span className="eyebrow">
+                  {x.style} · {x.space}
+                </span>
+                <h3>{x.title}</h3>
+                <p>{x.caption}</p>
+              </article>
+            ))}
+          </div>
+        )}
         {post && (
           <div className="category-guide">
             <span className="eyebrow">A GUIDE TO GET YOU STARTED</span>
@@ -1060,7 +1323,56 @@ function About() {
   );
 }
 function Contact() {
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState('idle');
+  const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('Thank you. Your note has been sent.');
+
+  async function submitContact(event) {
+    event.preventDefault();
+    setError('');
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const name = String(formData.get('name') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const message = String(formData.get('message') || '').trim();
+
+    if (!name || name.length > 100) {
+      setError('Enter your name (up to 100 characters).');
+      return;
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (message.length < 2 || message.length > 5000) {
+      setError('Your note must be between 2 and 5,000 characters.');
+      return;
+    }
+
+    setStatus('sending');
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          website: formData.get('website') || '',
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(result.error || 'We could not send your note. Please try again.');
+      setSuccessMessage(result.message || 'Thank you. Your note has been sent.');
+      setStatus('sent');
+      form.reset();
+    } catch (submitError) {
+      setStatus('idle');
+      setError(submitError.message || 'We could not send your note. Please try again.');
+    }
+  }
+
   return (
     <main className="subpage">
       <div className="contact-layout wrap">
@@ -1088,37 +1400,66 @@ function Contact() {
             ))}
           </div>
         </div>
-        {sent ? (
-          <div className="contact-success">
+        {status === 'sent' ? (
+          <div className="contact-success" role="status">
             <Check />
             <h2>Thank you for your note.</h2>
-            <p>This demo form does not send messages yet.</p>
+            <p>{successMessage}</p>
+            <small>
+              Your details are used only to respond. See our <a href="/privacy">privacy policy</a>.
+            </small>
           </div>
         ) : (
-          <form
-            className="contact-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-            }}
-          >
+          <form className="contact-form" onSubmit={submitContact}>
             <label>
               Your name
-              <input required placeholder="How should we call you?" />
+              <input
+                name="name"
+                autoComplete="name"
+                maxLength={100}
+                required
+                placeholder="How should we call you?"
+                disabled={status === 'sending'}
+              />
             </label>
             <label>
               Email address
-              <input type="email" required placeholder="you@example.com" />
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+                placeholder="you@example.com"
+                disabled={status === 'sending'}
+              />
             </label>
             <label>
               Your note
-              <textarea required rows="5" placeholder="Tell us what's on your mind…" />
+              <textarea
+                name="message"
+                minLength={2}
+                maxLength={5000}
+                required
+                rows="5"
+                placeholder="Tell us what's on your mind…"
+                disabled={status === 'sending'}
+              />
             </label>
-            <button className="button">
-              Send your note <ArrowRight size={16} />
+            <div className="form-honeypot" aria-hidden="true">
+              <label htmlFor="contact-website">Leave this field blank</label>
+              <input id="contact-website" name="website" tabIndex={-1} autoComplete="off" />
+            </div>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="button" type="submit" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Sending…' : 'Send your note'} <ArrowRight size={16} />
             </button>
             <small>
-              We only use your details to reply. See our <a href="/privacy">privacy policy</a>.
+              We use your details only to reply. See our <a href="/privacy">privacy policy</a>.
             </small>
           </form>
         )}
@@ -1134,7 +1475,7 @@ function Legal({ path }) {
     ],
     '/privacy': [
       'Privacy policy',
-      'This starter site does not currently store newsletter or contact form submissions and does not run analytics. The demo forms only show a confirmation state. External social and retailer links are governed by their own privacy policies. Contact us if you have questions about your data.',
+      'Newsletter signups are stored in Supabase as pending until you confirm through the link we email. You can unsubscribe through the link in any newsletter email; unsubscribing removes your signup record. Contact messages are stored so we can reply and are emailed to our team. We use Resend to deliver these emails and do not sell your personal information. When you follow a product affiliate link, we log the product, source, Vercel country code and referring page for attribution. To limit form abuse, the rate limiter stores a temporary HMAC hash derived from your IP address, not the raw IP; expired counters are cleaned up during later form requests. External social and retailer links are governed by their own privacy policies. Contact us if you have questions about your data.',
     ],
     '/terms': [
       'Terms of use',
